@@ -218,7 +218,7 @@ draw(void)
 		XftColor *bg;
 		if (countdown_active && i == selected_action)
 			bg = &xftclr[ColSelBg];
-		else if (i == hover_action)
+		else if (!countdown_active && i == hover_action)
 			bg = &xftclr[ColHoverBg];
 		else
 			bg = &xftclr[ColBg];
@@ -351,6 +351,40 @@ handle(XEvent *ev)
 				cancel_countdown();
 			else
 				running = 0;
+		} else if (ks == XK_Tab || ks == XK_Down) {
+			if (hover_action < 0)
+				hover_action = 0;
+			else
+				hover_action = (hover_action + 1) % ActionLast;
+			if (countdown_active) {
+				selected_action = hover_action;
+				countdown_remaining = countdown_sec_local;
+			}
+			draw();
+		} else if (ks == XK_ISO_Left_Tab || ks == XK_Up) {
+			if (hover_action < 0)
+				hover_action = ActionLast - 1;
+			else
+				hover_action = (hover_action - 1 + ActionLast) % ActionLast;
+			if (countdown_active) {
+				selected_action = hover_action;
+				countdown_remaining = countdown_sec_local;
+			}
+			draw();
+		} else if (ks == XK_Return) {
+			a = hover_action;
+			if (a < 0)
+				break;
+			if (a == ActionLock) {
+				execute_action(a);
+			} else if (countdown_active) {
+				if (a == selected_action)
+					execute_action(a);
+				else
+					start_countdown(a);
+			} else {
+				start_countdown(a);
+			}
 		}
 		break;
 	case ClientMessage:
